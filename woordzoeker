@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Woordzoeker - Familieweekend</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>🔍 Woordzoeker - Familieweekend</h1>
+  <p>Zoek alle woorden. De overgebleven letters vormen de geheime boodschap!</p>
+
+  <div id="grid"></div>
+const gridSize = 15;
+const words = [
+  "familie", "weekend", "neef", "nicht", "opa", "oma", "jaarlijks",
+  "spelletjes", "samen", "barbecue", "lachen", "wandelen",
+  "herinneringen", "ontbijt", "logeren", "plezier"
+];
+
+const puzzle = [
+  "JAARLIJKSSPELLET",
+  "OMAHERINNERINGEN",
+  "WANDELENIGOEGENI",
+  "ENEEFPLEZIERDZBG",
+  "EINICHTNSAMENKYY",
+  "RRWEKENDITBOPADA",
+  "DICHTFAMILIEQASB",
+  "LACHENACBBHFAVBL",
+  "OGIIOEDBARBECUEW",
+  "GENIDMOGTYPDRMNC",
+  "ELMHTRNDJOOEQROZ",
+  "RSPELLETJESHTHUU",
+  "ELOGERENTEPIROHR",
+  "NITRONIETSAMUWEG",
+  "OPABXWFHCARAVHQT"
+];
+
+const grid = document.getElementById('grid');
+const wordListDiv = document.getElementById('words');
+const solutionDiv = document.getElementById('solution');
+
+const selectedCells = new Set();
+const foundWords = new Set();
+
+// Maak het rooster
+for (let row = 0; row < gridSize; row++) {
+  for (let col = 0; col < gridSize; col++) {
+    const cell = document.createElement('div');
+    cell.classList.add('cell');
+    cell.dataset.row = row;
+    cell.dataset.col = col;
+    cell.dataset.id = `${row}-${col}`;
+    cell.textContent = puzzle[row][col];
+    cell.addEventListener('click', () => {
+      if (cell.classList.contains('found')) return;
+      cell.classList.toggle('selected');
+      const id = cell.dataset.id;
+      if (selectedCells.has(id)) {
+        selectedCells.delete(id);
+      } else {
+        selectedCells.add(id);
+      }
+    });
+    grid.appendChild(cell);
+  }
+}
+
+// Toon de woordenlijst
+words.forEach(word => {
+  const el = document.createElement('div');
+  el.textContent = word;
+  el.id = 'word-' + word;
+  wordListDiv.appendChild(el);
+});
+
+function checkFoundWords() {
+  const gridLetters = Array.from({ length: gridSize }, (_, row) =>
+    Array.from({ length: gridSize }, (_, col) =>
+      document.querySelector(`[data-row="${row}"][data-col="${col}"]`)
+    )
+  );
+
+  words.forEach(word => {
+    const found = searchWordInGrid(word.toUpperCase(), gridLetters);
+    if (found && !foundWords.has(word)) {
+      found.forEach(cell => {
+        cell.classList.remove('selected');
+        cell.classList.add('found');
+        selectedCells.delete(cell.dataset.id);
+      });
+      document.getElementById('word-' + word).classList.add('found-word');
+      foundWords.add(word);
+    }
+  });
+
+  if (foundWords.size === words.length) {
+    showSolution();
+  }
+}
+
+function showSolution() {
+  const allCells = document.querySelectorAll('.cell');
+  let hiddenMessage = "";
+  allCells.forEach(cell => {
+    if (!cell.classList.contains('found')) {
+      hiddenMessage += cell.textContent;
+    }
+  });
+  solutionDiv.textContent = "📣 Verborgen boodschap: " + hiddenMessage.toLowerCase();
+}
+
+// Zoekwoorden horizontaal, verticaal, diagonaal
+function searchWordInGrid(word, grid) {
+  const directions = [
+    [0, 1], [1, 0], [1, 1], [-1, 1],
+    [0, -1], [-1, 0], [-1, -1], [1, -1]
+  ];
+
+  for (let row = 0; row < gridSize; row++) {
+    for (let col = 0; col < gridSize; col++) {
+      for (let [dx, dy] of directions) {
+        const cells = [];
+        let match = true;
+        for (let i = 0; i < word.length; i++) {
+          const x = row + dx * i;
+          const y = col + dy * i;
+          if (x < 0 || x >= gridSize || y < 0 || y >= gridSize) {
+            match = false;
+            break;
+          }
+          const cell = grid[x][y];
+          if (cell.textContent.toUpperCase() !== word[i]) {
+            match = false;
+            break;
+          }
+          cells.push(cell);
+        }
+        if (match) return cells;
+      }
+    }
+  }
+  return null;
+}
+
+  <div id="wordlist">body {
+  font-family: Arial, sans-serif;
+  background: #f9f9f9;
+  text-align: center;
+  padding: 20px;
+}
+
+h1 {
+  color: #333;
+}
+
+#grid {
+  display: grid;
+  grid-template-columns: repeat(15, 40px);
+  grid-gap: 2px;
+  justify-content: center;
+  margin: 20px auto;
+}
+
+.cell {
+  width: 40px;
+  height: 40px;
+  background-color: #fff;
+  border: 1px solid #ccc;
+  font-weight: bold;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cell.selected {
+  background-color: #d0ebff;
+}
+
+.cell.found {
+  background-color: #a0e7a0;
+}
+
+#wordlist {
+  margin-top: 20px;
+}
+
+.found-word {
+  text-decoration: line-through;
+  color: gray;
+}
+
+button {
+  margin: 15px;
+  padding: 10px 20px;
+  font-size: 16px;
+  cursor: pointer;
+  background-color: #007bff;
+  border: none;
+  color: white;
+  border-radius: 5px;
+}
+
+#solution {
+  margin-top: 20px;
+  font-weight: bold;
+  font-size: 18px;
+  color: #2b9348;
+}
+
+    <h3>📝 Woordenlijst:</h3>
+    <div id="words"></div>
+  </div>
+
+  <button onclick="checkFoundWords()">✅ Controleer Woorden</button>
+  <button onclick="showSolution()">🧩 Toon Oplossing</button>
+
+  <div id="solution"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
